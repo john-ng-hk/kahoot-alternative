@@ -19,7 +19,7 @@ Branding is Ingram Micro and swappable: colour variables in `src/app/globals.css
 
 Routes:
 - `/` player entry; `/game/[id]` player game screen
-- `/host`, `/host/dashboard` (pick a quiz set, create a game), `/host/game/[id]` host game screen
+- `/host`, `/host/dashboard` (active games with Resume and End, pick a quiz set, create a game), `/host/game/[id]` host game screen
 - `/host/dashboard/quizzes` (my quizzes), `/new`, `/[id]` (editor), `/import` (JSON import)
 
 ### Game state machine
@@ -28,6 +28,7 @@ Game flow is driven by one row in the `games` table, not by messages between cli
 - `phase` is `lobby` → `quiz` → `result` (DB check constraint).
 - `current_question_sequence` is the index into the quiz set's questions (ordered by `questions.order`).
 - `is_answer_revealed` is the per-question reveal flag.
+- Ending a game early sets `phase = 'result'` (`src/components/end-game-button.tsx`); there is no `ended` phase. The row stays.
 
 The host page (`src/app/host/game/[id]/`) is the only writer. It updates the `games` row (lobby start, `quiz.tsx` for reveal and next question). Player pages (`src/app/game/[id]/`) and the host page subscribe to Supabase Realtime `postgres_changes` on `games` (UPDATE), `participants` (INSERT) and `answers` (INSERT), and swap the screen component (`Lobby` / `Quiz` / `Results`) from the row's `phase`. Timing constants are in `src/constants.ts`; the host runs the countdown timers.
 
@@ -44,5 +45,6 @@ Players use Supabase anonymous sign-in (`auth.signInAnonymously()`), with the se
 - Schema: `supabase/migrations/`. `game_results` is a view (`*_result_view.sql`) used by the host results screen.
 - Seed quizzes in `supabase/seed.sql` are added through the `add_question(quiz_set_id, body, order, choices json[])` SQL function. New question sets (e.g. the `lwNN` launch-week sets) follow this pattern.
 - Quizzes are owned by email users (`quiz_sets.owner_user_id`) and written through the `save_quiz_set` function. The editor and the import page both use it.
+- A quiz with any `games` row (any phase, any host) is locked: `can_edit_quiz` refuses edits. Ending a game does not unlock it. The owner unlocks it with "Delete games" in the editor (RLS policy in `*_quiz_owner_delete_games.sql`), which also deletes those games' results. Migrations are applied to the live project by hand (SQL editor or `supabase db push`).
 - Import file format and rules are in `src/app/host/dashboard/quizzes/import-format.ts` (example: `public/quiz-import-example.json`). The whole file is validated first; nothing is saved if it has an error.
 - `src/app/host/dashboard/how-to/page.mdx` is an MDX page (via `@next/mdx` and `src/mdx-components.tsx`).
