@@ -130,6 +130,7 @@ export default function Home({
           question={questions![currentQuestionSequence]}
           questionCount={questions!.length}
           participantId={participant!.id}
+          gameId={gameId}
           isAnswerRevealed={isAnswerRevealed}
         ></Quiz>
       )}
