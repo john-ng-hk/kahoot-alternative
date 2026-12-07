@@ -1,8 +1,9 @@
 'use client'
 
-import React, { FormEvent, useEffect, useRef, useState } from 'react'
+import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { RealtimeChannel } from '@supabase/supabase-js'
 import { Choice, Game, Participant, Question, supabase } from '@/types/types'
+import { laterPhase } from '@/types/game-phase'
 import { BrandLogo } from '@/components/brand'
 import Lobby from './lobby'
 import Quiz from './quiz'
@@ -18,12 +19,13 @@ export default function Home({
 }: {
   params: { id: string }
 }) {
-  const onRegisterCompleted = (participant: Participant) => {
-    setParticipant(participant)
-    getGame()
-  }
-
   const stateRef = useRef<Participant | null>()
+  const getGameRef = useRef<(() => Promise<void>) | null>(null)
+
+  const onRegisterCompleted = useCallback((participant: Participant) => {
+    setParticipant(participant)
+    getGameRef.current?.()
+  }, [])
 
   const [participant, setParticipant] = useState<Participant | null>()
 
@@ -43,7 +45,7 @@ export default function Home({
       .eq('id', gameId)
       .single()
     if (!game) return
-    setCurrentScreen(game.phase as Screens)
+    setCurrentScreen((current) => laterPhase(current, game.phase) as Screens)
     if (game.phase == Screens.quiz) {
       setCurrentQuestionSequence(game.current_question_sequence)
       setIsAnswerRevealed(game.is_answer_revealed)
@@ -61,7 +63,7 @@ export default function Home({
       .eq('id', gameId)
       .single()
     if (!game) return
-    setCurrentScreen(game.phase as Screens)
+    setCurrentScreen((current) => laterPhase(current, game.phase) as Screens)
     setCurrentQuestionSequence(game.current_question_sequence)
     setIsAnswerRevealed(game.is_answer_revealed)
   }
@@ -78,6 +80,8 @@ export default function Home({
     }
     setQuestions(data)
   }
+
+  getGameRef.current = getGame
 
   useEffect(() => {
     const setGameListner = (): RealtimeChannel => {
@@ -97,10 +101,10 @@ export default function Home({
             // start the quiz game
             const game = payload.new as Game
 
-            if (game.phase == 'result') {
-              setCurrentScreen(Screens.results)
-            } else {
-              setCurrentScreen(Screens.quiz)
+            setCurrentScreen(
+              (current) => laterPhase(current, game.phase) as Screens
+            )
+            if (game.phase != 'lobby') {
               setCurrentQuestionSequence(game.current_question_sequence)
               setIsAnswerRevealed(game.is_answer_revealed)
             }

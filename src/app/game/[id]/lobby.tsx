@@ -2,8 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { BrandLogo } from '@/components/brand'
 import { Participant, supabase } from '@/types/types'
-import { on } from 'events'
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 
 export default function Lobby({
   gameId,
@@ -14,51 +13,86 @@ export default function Lobby({
 }) {
   const [participant, setParticipant] = useState<Participant | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(true)
+  const onRegisterCompletedRef = useRef(onRegisterCompleted)
+  onRegisterCompletedRef.current = onRegisterCompleted
+  const fetchParticipantRef = useRef<(() => Promise<void>) | null>(null)
 
-  useEffect(() => {
-    const fetchParticipant = async () => {
+  fetchParticipantRef.current = async () => {
+    setChecking(true)
+    setError(null)
+    try {
       let userId: string | null = null
 
       const { data: sessionData, error: sessionError } =
         await supabase.auth.getSession()
+      if (sessionError) throw sessionError
 
       if (sessionData.session) {
         userId = sessionData.session?.user.id ?? null
       } else {
-        const { data, error } = await supabase.auth.signInAnonymously()
-        if (error) console.error(error)
+        const { data, error: signInError } =
+          await supabase.auth.signInAnonymously()
+        if (signInError) throw signInError
         userId = data?.user?.id ?? null
       }
 
       if (!userId) {
+        setError('Unable to identify your player account. Please try again.')
         return
       }
 
-      const { data: participantData, error } = await supabase
+      const { data: participantData, error: participantError } = await supabase
         .from('participants')
         .select()
         .eq('game_id', gameId)
         .eq('user_id', userId)
         .maybeSingle()
 
-      if (error) {
-        return setError(error.message)
-      }
+      if (participantError) throw participantError
 
       if (participantData) {
         setParticipant(participantData)
-        onRegisterCompleted(participantData)
+        onRegisterCompletedRef.current(participantData)
       }
+    } catch (fetchError) {
+      setError(
+        fetchError instanceof Error
+          ? fetchError.message
+          : 'Unable to check your game. Please try again.'
+      )
+    } finally {
+      setChecking(false)
     }
+  }
 
-    fetchParticipant()
-  }, [gameId, onRegisterCompleted])
+  useEffect(() => {
+    void fetchParticipantRef.current?.()
+  }, [gameId])
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgb(var(--brand-primary)/0.35),transparent_60%)] p-4">
       <div className="card w-full max-w-md border-t-8 border-brand motion-safe:animate-fade-up">
         <BrandLogo onDark={false} className="-ml-3 mb-4 w-32" />
-        {!participant && (
+        {checking && (
+          <p className="text-gray-700" role="status">
+            Checking your game...
+          </p>
+        )}
+
+        {!checking && error && (
+          <>
+            <Notice>{error}</Notice>
+            <Button
+              className="mt-4 w-full"
+              onClick={() => void fetchParticipantRef.current?.()}
+            >
+              Try again
+            </Button>
+          </>
+        )}
+
+        {!checking && !error && !participant && (
           <Register
             gameId={gameId}
             onRegisterCompleted={(participant) => {
@@ -88,7 +122,6 @@ export default function Lobby({
           </div>
         )}
 
-        {error && <Notice>{error}</Notice>}
       </div>
     </div>
   )

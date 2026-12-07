@@ -1,16 +1,18 @@
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { BrandLogo } from '@/components/brand'
-import { Participant, supabase } from '@/types/types'
+import { Game, Participant, supabase } from '@/types/types'
 import { useQRCode } from 'next-qrcode'
 import { useEffect, useState } from 'react'
 
 export default function Lobby({
   participants: participants,
   gameId,
+  onStarted,
 }: {
   participants: Participant[]
   gameId: string
+  onStarted: (game: Game) => void
 }) {
   const { Canvas } = useQRCode()
 
@@ -18,15 +20,23 @@ export default function Lobby({
   useEffect(() => setOrigin(window.location.origin), [])
 
   const [error, setError] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
 
   const onClickStartGame = async () => {
+    setStarting(true)
+    setError(null)
     const { data, error } = await supabase
       .from('games')
       .update({ phase: 'quiz' })
       .eq('id', gameId)
+      .select()
+      .single()
     if (error) {
-      return setError(error.message)
+      setError(error.message)
+      setStarting(false)
+      return
     }
+    onStarted(data)
   }
 
   return (
@@ -58,8 +68,8 @@ export default function Lobby({
             </div>
           </div>
           {error && <Notice>{error}</Notice>}
-          <Button className="self-start px-8 py-4 text-2xl" onClick={onClickStartGame}>
-            Start game
+          <Button className="self-start px-8 py-4 text-2xl" onClick={onClickStartGame} disabled={starting}>
+            {starting ? 'Starting...' : 'Start game'}
           </Button>
         </div>
         <div className="card flex flex-col items-center gap-4 p-8">

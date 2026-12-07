@@ -11,6 +11,7 @@ import {
 } from '@/types/types'
 import { useEffect, useState } from 'react'
 import { Notice } from '@/components/ui/notice'
+import { laterPhase } from '@/types/game-phase'
 import { EndGameButton } from '@/components/end-game-button'
 import Lobby from './lobby'
 import Quiz from './quiz'
@@ -88,7 +89,9 @@ export default function Home({
       }
 
       setCurrentQuestionSequence(gameData.current_question_sequence)
-      setCurrentScreen(gameData.phase as AdminScreens)
+      setCurrentScreen(
+        (current) => laterPhase(current, gameData.phase) as AdminScreens
+      )
     }
 
     const setGameListner = () => {
@@ -120,7 +123,9 @@ export default function Home({
             // start the quiz game
             const game = payload.new as Game
             setCurrentQuestionSequence(game.current_question_sequence)
-            setCurrentScreen(game.phase as AdminScreens)
+            setCurrentScreen(
+              (current) => laterPhase(current, game.phase) as AdminScreens
+            )
           }
         )
         .subscribe((status) => {
@@ -133,6 +138,13 @@ export default function Home({
   }, [gameId])
 
   const [currentQuestionSequence, setCurrentQuestionSequence] = useState(0)
+
+  const onStarted = (game: Game) => {
+    setCurrentQuestionSequence(game.current_question_sequence)
+    setCurrentScreen(
+      (current) => laterPhase(current, game.phase) as AdminScreens
+    )
+  }
 
   return (
     <main className="bg-ink min-h-screen">
@@ -148,7 +160,11 @@ export default function Home({
         />
       )}
       {currentScreen == AdminScreens.lobby && (
-        <Lobby participants={participants} gameId={gameId}></Lobby>
+        <Lobby
+          participants={participants}
+          gameId={gameId}
+          onStarted={onStarted}
+        ></Lobby>
       )}
       {currentScreen == AdminScreens.quiz &&
         quizSet?.questions?.[currentQuestionSequence] && (
