@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { rankRows, splitPodium } from './podium'
+import { rankRows, revealSchedule, splitPodium } from './podium'
 
 const row = (nickname: string, total_score: number | null) => ({
   nickname,
@@ -64,4 +64,27 @@ test('splitPodium with four players tied on rank 1 keeps every rank 1', () => {
     [...podium, ...rest].map((r) => r.rank),
     [1, 1, 1, 1]
   )
+})
+
+test('revealSchedule returns no delays for an empty podium', () => {
+  assert.deepEqual(revealSchedule(0), [])
+})
+
+test('revealSchedule schedules one podium reveal', () => {
+  assert.deepEqual(revealSchedule(1), [600])
+})
+
+test('revealSchedule schedules two podium reveals', () => {
+  assert.deepEqual(revealSchedule(2), [600, 3600])
+})
+
+test('revealSchedule schedules three podium reveals', () => {
+  assert.deepEqual(revealSchedule(3), [600, 3600, 7200])
+})
+
+test('revealSchedule delays are strictly increasing', () => {
+  for (const length of [0, 1, 2, 3]) {
+    const schedule = revealSchedule(length)
+    assert.ok(schedule.every((delay, index) => index === 0 || delay > schedule[index - 1]))
+  }
 })

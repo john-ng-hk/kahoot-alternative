@@ -21,3 +21,11 @@ export function splitPodium<T>(rows: Ranked<T>[]): {
 } {
   return { podium: rows.slice(0, 3), rest: rows.slice(3) }
 }
+
+/** Delays each reveal, from the lowest podium position to the winner. */
+export function revealSchedule(podiumLength: number): number[] {
+  if (podiumLength <= 0) return []
+  if (podiumLength === 1) return [600]
+  if (podiumLength === 2) return [600, 3600]
+  return [600, 3600, 7200]
+}

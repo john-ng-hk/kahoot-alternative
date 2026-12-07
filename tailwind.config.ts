@@ -44,6 +44,10 @@ const config: Config = {
           from: { transform: 'scaleY(0)' },
           to: { transform: 'scaleY(1)' },
         },
+        'reveal-rise': {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
         'pulse-soft': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.45' },
@@ -53,6 +57,7 @@ const config: Config = {
         'fade-up': 'fade-up 450ms ease-out backwards',
         pop: 'pop 450ms ease-out backwards',
         grow: 'grow 600ms ease-out backwards',
+        'reveal-rise': 'reveal-rise 500ms ease-out backwards',
         'pulse-soft': 'pulse-soft 1.8s ease-in-out infinite',
       },
     },
