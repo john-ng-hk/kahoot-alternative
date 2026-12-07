@@ -1,0 +1,24 @@
+{
+  "quizzes": [
+    {
+      "name": "E2E quiz placeholder",
+      "questions": [
+        {
+          "body": "Which planet is known as the Red Planet?",
+          "choices": ["Mars", "Venus", "Jupiter", "Mercury"],
+          "correct": 0
+        },
+        {
+          "body": "Which ocean is the largest?",
+          "choices": ["Atlantic Ocean", "Pacific Ocean", "Indian Ocean", "Arctic Ocean"],
+          "correct": 1
+        },
+        {
+          "body": "Which gas do plants absorb from the air?",
+          "choices": ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
+          "correct": 2
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm install`, `npm run dev` (http://localhost:3000), `npm run build`, `npm run lint`
 - `supabase start` is required before `npm run dev` (local Postgres, auth and realtime). Seed data in `supabase/seed.sql` is loaded on `supabase db reset`.
 - Regenerate DB types after any migration: `supabase gen types typescript --local --schema public > src/types/supabase.ts`
-- No test framework. Pure logic has `node:test` tests (`*.test.ts`). Run one with `npx --yes tsx --test ./file.test.ts` from inside its folder (a path containing `[id]` is read as a glob, so `cd` into it first).
+- Pure logic has `node:test` tests (`*.test.ts`). Run one with `npx --yes tsx --test ./file.test.ts` from inside its folder (a path containing `[id]` is read as a glob, so `cd` into it first).
+- E2E tests (Playwright, `e2e/`): `npm run e2e`. Method, local Supabase start command and workarounds: [e2e/AGENTS.md](e2e/AGENTS.md).
+- Every new feature or bug fix that changes the game flow, host or player screens, sign-in or realtime needs an e2e test in the same change, and `npm run e2e` must pass before the work is called done. A bug-fix test must fail on the old code.
 - `.npmrc` sets `min-release-age=3`: npm refuses package versions published less than 3 days ago.
 - Env vars: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (read in `src/types/types.ts`).
 
