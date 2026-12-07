@@ -2,13 +2,19 @@
 
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { QuizSet, supabase } from '@/types/types'
+import { supabase } from '@/types/types'
 import ActiveGames from './active-games'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
+type QuizSetListItem = {
+  id: string
+  name: string
+  questions: { count: number }[]
+}
+
 export default function Home() {
-  const [quizSet, setQuizSet] = useState<QuizSet[]>([])
+  const [quizSet, setQuizSet] = useState<QuizSetListItem[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
 
@@ -20,12 +26,13 @@ export default function Home() {
       } = await supabase.auth.getUser()
       const { data, error } = await supabase
         .from('quiz_sets')
-        .select(`*, questions(*, choices(*))`)
+        .select('*, questions(count)')
         .eq('owner_user_id', user?.id ?? '')
         .order('created_at', { ascending: false })
       setLoaded(true)
       if (error) {
-        setError('Could not load quiz sets. Refresh the page to try again.')
+        console.error(error)
+        setError(`Could not load quiz sets: ${error.message}. Refresh the page to try again.`)
         return
       }
       setQuizSet(data)
@@ -80,13 +87,13 @@ export default function Home() {
               <h2 className="text-lg font-bold break-words">{quizSet.name}</h2>
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div className="text-gray-700">
-                  {quizSet.questions.length} questions
+                  {quizSet.questions[0]?.count ?? 0} questions
                 </div>
                 <Button
-                  disabled={quizSet.questions.length === 0}
+                  disabled={(quizSet.questions[0]?.count ?? 0) === 0}
                   onClick={() => startGame(quizSet.id)}
                 >
-                  {quizSet.questions.length === 0
+                  {(quizSet.questions[0]?.count ?? 0) === 0
                     ? 'No questions yet'
                     : 'Start Game'}
                 </Button>

@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+- Site is hosted on Vercel, connected to `john-ng-hk/kahoot-alternative`.
+- Pushes to `main` deploy production (`quiz.cmpapp.top`); other branches get a Vercel preview URL using the same Supabase project.
 - `npm install`, `npm run dev` (http://localhost:3000), `npm run build`, `npm run lint`
 - `supabase start` is required before `npm run dev` (local Postgres, auth and realtime). Seed data in `supabase/seed.sql` is loaded on `supabase db reset`.
 - Regenerate DB types after any migration: `supabase gen types typescript --local --schema public > src/types/supabase.ts`
