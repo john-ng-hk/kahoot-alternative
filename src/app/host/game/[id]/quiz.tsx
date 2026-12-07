@@ -1,4 +1,5 @@
 import { TIME_TIL_CHOICE_REVEAL } from '@/constants'
+import { AnswerShape } from '@/components/answer-shape'
 import { Answer, Participant, Question, supabase } from '@/types/types'
 import { useEffect, useRef, useState } from 'react'
 import { CountdownCircleTimer } from 'react-countdown-circle-timer'
@@ -244,7 +245,7 @@ export default function Quiz({
                       choice.is_correct ? '' : 'opacity-60'
                     }`}
                   >
-                    {String.fromCharCode(65 + index)}
+                    <AnswerShape index={index} className="mx-auto h-10 w-10" />
                   </div>
                 </div>
               )
@@ -267,7 +268,7 @@ export default function Quiz({
             >
               <div
                 style={{ animationDelay: `${index * 80}ms` }}
-                className={`flex w-full items-center gap-4 rounded-lg px-4 py-6 text-2xl font-bold shadow-md motion-safe:animate-fade-up answer-${index} ${
+                className={`flex w-full items-center gap-4 rounded-lg px-4 py-6 text-3xl font-bold shadow-md motion-safe:animate-fade-up answer-${index} md:text-4xl ${
                   isAnswerRevealed && !choice.is_correct ? 'opacity-50' : ''
                 } ${
                   isAnswerRevealed && choice.is_correct
@@ -275,9 +276,7 @@ export default function Quiz({
                     : ''
                 }`}
               >
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-black/20 text-xl">
-                  {String.fromCharCode(65 + index)}
-                </span>
+                <AnswerShape index={index} className="h-10 w-10 flex-shrink-0" />
                 <div className="min-w-0 flex-grow break-words">
                   {choice.body}
                 </div>
